@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced To-Do WebApp</title>
+    <style>
+        /* Styling based on the dark theme described in image_87b6b8.jpg */
+        :root {
+            --bg-color: #121b1e;
+            --card-bg: #1e2a2e;
+            --accent: #ffcc33;
+            --text: #f0f0f0;
+            --danger: #ff4d4d;
+            --success: #00ce7c;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text);
+            font-family: 'Inter', sans-serif;
+            display: flex;
+            justify-content: center;
+            padding: 40px 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1000px;
+        }
+
+        h1 { color: var(--accent); text-align: center; font-size: 1.5rem; margin-bottom: 30px; }
+
+        .input-wrapper {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 40px;
+        }
+
+        input {
+            flex: 1;
+            padding: 12px;
+            border-radius: 6px;
+            border: 1px solid #333;
+            background: var(--card-bg);
+            color: white;
+            outline: none;
+        }
+
+        button.add-btn {
+            background: var(--accent);
+            color: #000;
+            border: none;
+            padding: 0 25px;
+            border-radius: 6px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+        }
+
+        .column h2 {
+            font-size: 1.1rem;
+            border-bottom: 2px solid #333;
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+        }
+
+        .task-card {
+            background: var(--card-bg);
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            border-left: 5px solid var(--accent);
+            animation: fadeIn 0.3s ease;
+        }
+
+        .task-header { display: flex; justify-content: space-between; align-items: flex-start; }
+        
+        .task-text { font-weight: 500; word-break: break-all; }
+
+        .metadata {
+            display: block;
+            font-size: 0.75rem;
+            color: #888;
+            margin-top: 8px;
+        }
+
+        .controls {
+            margin-top: 12px;
+            display: flex;
+            gap: 8px;
+        }
+
+        .controls button {
+            padding: 5px 10px;
+            font-size: 0.7rem;
+            border-radius: 4px;
+            border: none;
+            cursor: pointer;
+            background: #444;
+            color: white;
+        }
+
+        button.complete { background: var(--success); color: #000; }
+        button.delete { background: var(--danger); }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>A BASIC TO-DO WEBAPP</h1>
+    
+    <div class="input-wrapper">
+        <input type="text" id="taskInput" placeholder="What needs to be done?">
+        <button class="add-btn" onclick="handleAddTask()">Add Task</button>
+    </div>
+
+    <div class="grid">
+        <div class="column">
+            <h2>Pending Tasks</h2>
+            <div id="pendingContainer"></div>
+        </div>
+        <div class="column">
+            <h2>Completed Tasks</h2>
+            <div id="completedContainer"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // State management
+    let tasks = JSON.parse(localStorage.getItem('myTasks')) || [];
+
+    function save() {
+        localStorage.setItem('myTasks', JSON.stringify(tasks));
+        render();
+    }
+
+    function handleAddTask() {
+        const input = document.getElementById('taskInput');
+        if (!input.value.trim()) return;
+
+        const newTask = {
+            id: Date.now(),
+            text: input.value,
+            completed: false,
+            addedAt: new Date().toLocaleString(),
+            completedAt: null
+        };
+
+        tasks.push(newTask);
+        input.value = '';
+        save();
+    }
+
+    function deleteTask(id) {
+        tasks = tasks.filter(t => t.id !== id);
+        save();
+    }
+
+    function toggleTask(id) {
+        tasks = tasks.map(t => {
+            if (t.id === id) {
+                return { 
+                    ...t, 
+                    completed: !t.completed, 
+                    completedAt: !t.completed ? new Date().toLocaleString() : null 
+                };
+            }
+            return t;
+        });
+        save();
+    }
+
+    function editTask(id) {
+        const task = tasks.find(t => t.id === id);
+        const newText = prompt("Update task description:", task.text);
+        if (newText && newText.trim()) {
+            task.text = newText;
+            save();
+        }
+    }
+
+    function render() {
+        const pendingContainer = document.getElementById('pendingContainer');
+        const completedContainer = document.getElementById('completedContainer');
+        
+        pendingContainer.innerHTML = '';
+        completedContainer.innerHTML = '';
+
+        tasks.forEach(task => {
+            const card = document.createElement('div');
+            card.className = 'task-card';
+            if(task.completed) card.style.borderColor = 'var(--success)';
+
+            card.innerHTML = `
+                <div class="task-header">
+                    <span class="task-text">${task.text}</span>
+                </div>
+                <span class="metadata">
+                    Created: ${task.addedAt} 
+                    ${task.completedAt ? `<br>Finished: ${task.completedAt}` : ''}
+                </span>
+                <div class="controls">
+                    ${!task.completed ? `<button class="complete" onclick="toggleTask(${task.id})">Complete</button>` : `<button onclick="toggleTask(${task.id})">Undo</button>`}
+                    <button onclick="editTask(${task.id})">Edit</button>
+                    <button class="delete" onclick="deleteTask(${task.id})">Delete</button>
+                </div>
+            `;
+
+            if (task.completed) {
+                completedContainer.appendChild(card);
+            } else {
+                pendingContainer.appendChild(card);
+            }
+        });
+    }
+
+    reader();
+    </script>
+</body>
+</html>
